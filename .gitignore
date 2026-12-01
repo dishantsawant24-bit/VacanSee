@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.streamlit/secrets.toml
+
+# Downloaded model cache and rendered QA previews
+news_artifacts/hf_cache/
+papers/qa_render/
+# Local datasets may contain contact data and have unverified redistribution rights
+*.csv
+news_artifacts/news_text_model.joblib

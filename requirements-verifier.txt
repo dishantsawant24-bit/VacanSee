@@ -1,0 +1,4 @@
+# Optional open-model claim verification. Install into the project's .venv.
+torch>=2.2
+transformers>=4.45,<6
+safetensors>=0.4
