@@ -1,0 +1,95 @@
+{
+  "dataset": "RealFakeNews",
+  "usable_unique_rows": 99926,
+  "train_rows": 79940,
+  "test_rows": 19986,
+  "seed": 42,
+  "split": "stratified random 80/20 after normalized exact-text deduplication",
+  "positive_class": "FAKE",
+  "models": [
+    {
+      "model": "Linear SVM",
+      "accuracy": 0.9514159911938357,
+      "macro_precision": 0.9520643586776028,
+      "macro_recall": 0.9485765665549197,
+      "macro_f1": 0.9501743387957156,
+      "roc_auc": 0.9851836077789896,
+      "fit_seconds": 3.64
+    },
+    {
+      "model": "SGD (project)",
+      "accuracy": 0.9501150805563895,
+      "macro_precision": 0.9525144258399783,
+      "macro_recall": 0.9458003145978917,
+      "macro_f1": 0.9486739054612989,
+      "roc_auc": 0.983552470865265,
+      "fit_seconds": 0.98
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.9488642049434605,
+      "macro_precision": 0.9512679826994238,
+      "macro_recall": 0.9444849368878075,
+      "macro_f1": 0.947382349631707,
+      "roc_auc": 0.9830886315892116,
+      "fit_seconds": 4.15
+    },
+    {
+      "model": "Multinomial NB",
+      "accuracy": 0.9016311417992595,
+      "macro_precision": 0.9068826798937453,
+      "macro_recall": 0.8928978198387598,
+      "macro_f1": 0.8979416727361874,
+      "roc_auc": 0.9590259907257724,
+      "fit_seconds": 1.04
+    }
+  ],
+  "confusion_matrices_labels": [
+    "FAKE",
+    "REAL"
+  ],
+  "confusion_matrices": {
+    "SGD (project)": [
+      [
+        7820,
+        715
+      ],
+      [
+        282,
+        11169
+      ]
+    ],
+    "Multinomial NB": [
+      [
+        7110,
+        1425
+      ],
+      [
+        541,
+        10910
+      ]
+    ],
+    "Logistic Regression": [
+      [
+        7805,
+        730
+      ],
+      [
+        292,
+        11159
+      ]
+    ],
+    "Linear SVM": [
+      [
+        7930,
+        605
+      ],
+      [
+        366,
+        11085
+      ]
+    ]
+  },
+  "best_by_macro_f1": "Linear SVM",
+  "caveat": "Dataset-provided labels are proxies, not independent fact checks. Dataset has no source IDs; scores are not real-world accuracy and random-split results may overstate generalization. The NewsLens dataset contains dated articles, so temporal drift is also untested."
+}

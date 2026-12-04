@@ -1,80 +1,56 @@
-# VacanSee
+# Job opening fraud news checker
 
-VacanSee is a research prototype for **job-posting risk triage**. It combines an unsupervised machine-learning novelty model trained on the supplied job corpus with transparent text cues, and can analyze current listings from the public Arbeitnow job-board API.
+This college project combines the existing trained fake/real news text classifier with source verification for job-opening announcements. The classifier supplies a machine-learning wording signal; the source checker compares the named employer and role with the supplied careers page; a rule layer flags requests commonly used in job scams.
 
-## Run it
-
-From this folder with Python 3.10 or newer:
+## Run the dashboard
 
 ```powershell
-python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run D:\Varyvault\app.py
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-The first analysis reads `job_postings (1).csv`, enriches it from the supplied company/skills/benefits tables, and fits the reference model on a deterministic sample of up to 8,000 postings. This can take a minute or two on a laptop. Streamlit caches the fitted model for the session. The main screen accepts a public HTTPS job URL, a text-searchable PDF, or pasted job details. URL fetches are size-limited and reject private-network destinations. PDFs are limited to 12 MB and 60 pages; scanned image-only PDFs need OCR before upload.
+Paste the announcement or provide its public HTTPS URL. Enter the employer, job title, and a careers-page URL found from the employer's known corporate site. The app checks the source page and employer page, shows evidence and direct links, runs the existing text classifier on the announcement text, and reports scam-warning phrases.
 
-The app accepts either the supplied `job_postings (1).csv` filename or a normalized `job_postings.csv`. No supplied files are renamed or overwritten.
+## Firecrawl MCP page-retrieval fallback
 
-## Data files and privacy
+The app first tries its existing bounded direct HTTPS fetch. If a page blocks that request or returns very little text, the app can call the official [Firecrawl MCP server](https://github.com/firecrawl/firecrawl-mcp-server) from the Streamlit backend and use its `firecrawl_scrape` tool. This connection is part of the app runtime; it does not depend on Codex MCP settings. Firecrawl receives the submitted public URL. It can retrieve some pages that need browser rendering, but it cannot guarantee access to every site or override login, CAPTCHA, or site restrictions.
 
-The source CSV datasets and the dataset-trained `news_artifacts/news_text_model.joblib` are kept local and are not included in this repository. Several CSVs contain email-like text, and the job-corpus files do not document provenance or a redistribution license. Review their source and remove contact details before sharing them. VacanSee requires a local `job_postings (1).csv` (or `job_postings.csv`) to build its reference model; other job-corpus tables are optional enrichments. NewsLens training requires a local `news_data/RealFakeNews.csv`. The downloaded Hugging Face cache and rendered QA previews are also excluded.
+Install the app dependencies, then configure a Firecrawl API key in the project-local `.streamlit/secrets.toml` (this file is ignored by Git):
 
-## What the score means
+```toml
+FIRECRAWL_API_KEY = "REPLACE_WITH_YOUR_FIRECRAWL_API_KEY"
+```
 
-The Isolation Forest models which postings are unusual relative to a deterministic sample from the supplied corpus. TF-IDF text is reduced with Truncated SVD and combined with simple posting and company metadata. A separate, readable rule layer looks for explicit cues such as requests for upfront fees, guaranteed earnings, or off-platform messaging. The combined **review priority** is not a calibrated probability and does not establish that a job is fake. Review the original listing and verify the employer through its official site.
+Alternatively, set the `FIRECRAWL_API_KEY` environment variable for the Streamlit process. Never commit the real key. Firecrawl's hosted keyless MCP endpoint may be rate-limited or may reject a scrape, so configure a key for reliable use. If Firecrawl is not configured or its request fails, the app keeps any direct page content it obtained and reports the access limitation; it does not treat a blocked page as proof of fraud.
 
-The project data has no verified fraud target. `label_candidates_sample (1).csv` has 500 rows and a `suspicion_score` column with values 1–3, but its meaning and annotation process are undocumented. VacanSee does not use those values as ground truth. The original `verivault_final.py` synthesizes fraud labels from missing metadata, then evaluates against the generated labels. That can measure agreement with its own labeling rules, not real-world fraud detection.
+## How the combined result works
 
-### Supplied data inventory
+- The **SGD news text classifier** is loaded from `news_artifacts/news_text_model.joblib` and run on each submitted announcement. It shows the predicted FAKE/REAL text label and the FAKE-class score.
+- The **source check** compares the entered role and employer with fetched source/careers pages, same-site or direct-link evidence, and structured JobPosting data when available.
+- The **warning rules** look for requests such as upfront fees, passwords/OTPs, equipment payments, and personal messaging.
+- The combined assessment explains when those signals agree or conflict. A matching employer listing is stronger evidence about whether an opening exists; the text model is an additional signal about wording.
 
-| File | Rows | Use in prototype |
-|---|---:|---|
-| `job_postings (1).csv` | 254,305 | Text and posting metadata reference corpus |
-| `companies (1).csv` | 6,063 | Company name and size enrichment |
-| `employee_counts (1).csv` | 15,907 | Latest available employee-count feature |
-| `company_specialities (1).csv` | 128,355 | Company specialty count feature |
-| `job_skills (1).csv` | 27,899 | Skill-count feature |
-| `job_skills (2).csv` | 27,899 | Byte-identical duplicate of the first skills file; not loaded twice |
-| `benefits (1).csv` | 13,761 | Benefit-count feature |
-| `job_industries (1).csv` | 21,993 | Available for future stratified analysis |
-| `label_candidates_sample (1).csv` | 500 | Unverified suspicion scores; excluded from model training |
+The classifier was trained on general RealFakeNews articles, not a job-scam dataset. Its random article holdout was 95.0% accurate with a 0.949 macro F1, but these dataset-label metrics are **not job-fraud accuracy**. The app labels its output as a text-pattern signal, not a probability that a job is fake or genuine. Source pages can block automated access, and a user-supplied careers URL still needs to be checked against the employer's real corporate website.
 
-The files do not include a dataset card, collection dates, provenance, or license. Establish those before redistributing the data or submitting a paper.
+## Train or restore the college model
 
-See [RESEARCH_PLAN.md](RESEARCH_PLAN.md) for a defensible paper plan and label collection protocol.
-
-## Separate news research prototype
-
-NewsLens is a separate experimental text classifier; it does not use VacanSee's job data or alter the job-checking model. A public English news dataset is stored in `news_data/` with its source record and license notes. Its card reports 108,032 labeled rows and a CC BY-NC-SA 4.0 license for noncommercial research/education; verify underlying content rights and license obligations before redistribution or other use.
-
-Train the model in this folder (first training can take several minutes):
+The training script and dataset remain part of the project:
 
 ```powershell
 .\.venv\Scripts\python.exe train_news_model.py
-.\.venv\Scripts\python.exe -m streamlit run news_app.py
 ```
 
-NewsLens accepts pasted text, text-searchable PDFs, and public article URLs. URL fetching is optional and respects access denials; paste visible article text when a publisher blocks automated access. The app reports the model's FAKE-class score, not a claim's probability of being false. `news_artifacts/metrics.json` records a random article-level holdout after exact normalized-text deduplication. The dataset has no source IDs, so the metric is not source-held-out evidence and must not be presented as verified real-world accuracy. See `news_data/DATASET_CARD_SOURCE.md` for attribution and licensing notes.
+Training reads `news_data/RealFakeNews.csv` and writes the model and holdout metrics to `news_artifacts/`. The dataset is large and is kept local. The trained model file is ignored by Git; a fresh checkout needs the local dataset and must run the training script before the classifier can run.
 
-To enable the separate evidence-aware claim checker, install its optional runtime once:
+## Project files
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-verifier.txt
-```
+- `app.py` — combined job-opening checker dashboard.
+- `job_verifier.py` — page fetching, source matching, and scam-warning checks.
+- `train_news_model.py` — original college-model training workflow.
+- `news_artifacts/metrics.json` — existing classifier evaluation used in the dashboard's model details.
+- `news_artifacts/model_comparison/` — previously generated model-comparison charts and metrics; not used for inference.
+- `news_app.py` — compatibility launcher for the combined dashboard.
+- Older job-posting novelty-model scripts and datasets remain as legacy research files; they are not used for the dashboard's verdict.
+- `PROJECT_DIARY_NOTES.md` — past-tense project summary and explanation of the combined workflow.
 
-The first claim check downloads about 1.1 GB of open model weights into `news_artifacts/hf_cache/`. It retrieves candidate passages from Wikipedia and shows the evidence links. This is a claim-level research aid, not a verdict on an entire news article. Its MIT model and FEVER source are documented in `news_data/VERIFIER_MODEL.md`. VacanSee remains available through `app.py` for job-posting risk triage.
-
-## Data source and limitations
-
-The optional live listing expander uses `https://www.arbeitnow.com/api/job-board-api`, a public paginated endpoint; no API key is required. The response says its feed is updated hourly and asks for attribution/linking. The source is Europe-focused, coverage and uptime are outside this prototype's control, and API access/terms can change. This demo fetches one page per refresh and links each result to its original listing.
-
-Live data is analyzed in memory and is not appended to the supplied CSVs. The local corpus also does not represent a verified-clean reference set, so the novelty score is sensitive to its geography, occupations, age, and source composition. Web/API availability is required for the live tab, but not for local or pasted-text analysis.
-
-## Files
-
-- `app.py` — Streamlit interface and PDF extraction.
-- `verivault.py` — data normalization, feature extraction, training, scoring, and API client.
-- `.streamlit/config.toml` — white VacanSee theme and red/amber/green result palette.
-- `requirements.txt` — runtime dependencies.
-- `RESEARCH_PLAN.md` — research question, evaluation design, and annotation guidance.
+Page contents are checked in memory and are not written to project files.

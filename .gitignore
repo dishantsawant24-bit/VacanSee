@@ -8,3 +8,15 @@ papers/qa_render/
 # Local datasets may contain contact data and have unverified redistribution rights
 *.csv
 news_artifacts/news_text_model.joblib
+
+# Local credentials and generated presentation work
+.codex-presentation-validation/
+papers/.codex-presentation-build/
+papers/~$*.pptx
+papers/Final_MDM_PPT.pptx
+papers/Final_MDM_PPT-validated.pptx
+papers/VacanSee_Final_MDM_Presentation.pptx
+papers/ppt.pptx
+papers/VacanSee_Job_Opening_Architecture_and_Scoring.docx
+papers/architecture_addendum_style_evidence.md
+!news_artifacts/news_text_model.joblib
